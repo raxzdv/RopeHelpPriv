@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aviso de privacidad · RopeHelp</title>
+<script src="config.js"></script>
+<style>
+  :root { --paper:#F5F3EE; --ink:#1C1B18; --ink-2:#5E5A51; --line:#E3DFD5; --accent:#B8441F; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --paper:#14130F; --ink:#F2EFE8; --ink-2:#B3AEA2; --line:#2E2C27; --accent:#E8785A; }
+  }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; }
+  main { max-width:720px; margin:0 auto; padding:40px 20px 64px; }
+  h1 { font-family:Georgia,serif; font-weight:500; font-size:32px; margin:0 0 8px; }
+  h2 { font-size:18px; margin:32px 0 8px; }
+  p, li { color:var(--ink-2); }
+  ul { padding-left:20px; }
+  .meta { color:var(--ink-2); font-size:14px; margin-bottom:24px; }
+  .draft { border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-size:14px; color:var(--ink-2); margin-bottom:24px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Aviso de privacidad</h1>
+  <p class="meta">Versión <span data-version="privacy"></span> · Aplica a RopeHelp (prueba)</p>
+  <p class="draft"><strong>Borrador.</strong> Este aviso debe revisarlo un abogado especialista en protección de datos antes de publicar la app. Está redactado para la Ley Federal de Protección de Datos Personales en Posesión de los Particulares (México) y su reglamento.</p>
+
+  <h2>1. Responsable</h2>
+  <p>RopeHelp es responsable del tratamiento de tus datos personales. Para cualquier duda o solicitud, escribe a <span data-contact></span>.</p>
+
+  <h2>2. Datos que recabamos</h2>
+  <ul>
+    <li><strong>Cuenta:</strong> nombre artístico, correo electrónico y contraseña. La contraseña se guarda cifrada por nuestro proveedor de autenticación y nadie de RopeHelp puede verla.</li>
+    <li><strong>Perfil:</strong> biografía, género musical, enlaces que decidas agregar (Instagram, Spotify, YouTube), foto de perfil y banner.</li>
+    <li><strong>Contenido:</strong> canciones, portadas, títulos, álbum, año y género que subas.</li>
+    <li><strong>Consentimiento:</strong> la versión de los Términos y del Aviso que aceptaste y la fecha de aceptación.</li>
+    <li><strong>Uso:</strong> vistas, likes y datos técnicos mínimos necesarios para que la app funcione y sea segura.</li>
+  </ul>
+
+  <h2>3. Para qué usamos tus datos</h2>
+  <p>Para crear y administrar tu cuenta, mostrar tu perfil y tu música, calcular vistas y likes, enviarte mensajes sobre tu cuenta (como confirmar tu correo o restablecer tu contraseña), prevenir abusos y cumplir obligaciones legales. No usamos tus datos para publicidad de terceros.</p>
+
+  <h2>4. Qué es público</h2>
+  <p>Tu nombre artístico, biografía, género, enlaces, foto, banner, canciones, portadas y los contadores de vistas y likes son visibles para cualquier persona que use la app. Tu correo electrónico y tu contraseña no son públicos.</p>
+
+  <h2>5. Proveedores y transferencias</h2>
+  <p>Usamos proveedores que tratan datos en nuestro nombre: <strong>Supabase</strong> (base de datos, autenticación y almacenamiento de archivos) y <strong>Render</strong> (alojamiento del sitio). Pueden estar fuera de México y cumplen con medidas de seguridad contractuales. No vendemos tus datos ni los transferimos para otros fines.</p>
+
+  <h2>6. Tus derechos (ARCO y revocación)</h2>
+  <p>Puedes solicitar acceso, rectificación, cancelación u oposición al tratamiento de tus datos, así como revocar tu consentimiento. Para hacerlo escribe a <span data-contact></span> con: tu nombre artístico, el correo de tu cuenta, el derecho que quieres ejercer y los documentos que acrediten tu identidad. Responderemos en el plazo que marca la ley.</p>
+  <p>Cuando se elimine tu cuenta, borraremos tu perfil y tus canciones, salvo los datos que debamos conservar por obligación legal.</p>
+
+  <h2>7. Cookies y almacenamiento en tu navegador</h2>
+  <p>RopeHelp guarda en tu navegador la sesión de inicio para que no tengas que entrar cada vez. No usamos cookies de publicidad.</p>
+
+  <h2>8. Seguridad</h2>
+  <p>Aplicamos medidas técnicas y administrativas razonables: cifrado en tránsito, contraseñas protegidas por el proveedor de autenticación y reglas de acceso que impiden leer o modificar datos de otras personas. Ningún sistema es infalible; si detectamos una vulneración que afecte tus datos, te avisaremos.</p>
+
+  <h2>9. Menores de edad</h2>
+  <p>La app está pensada para mayores de 18 años. Las personas de 13 a 17 años solo pueden usarla con la autorización de su madre, padre o tutor, quien acepta este aviso en su nombre.</p>
+
+  <h2>10. Cambios a este aviso</h2>
+  <p>Si cambiamos este aviso, publicaremos la nueva versión en esta página y, cuando el cambio sea relevante, te pediremos aceptarla de nuevo.</p>
+</main>
+<script>
+  const c = window.ROPEHELP_CONFIG || {};
+  document.querySelectorAll("[data-contact]").forEach(el => el.textContent = c.CONTACT_EMAIL || "");
+  document.querySelectorAll("[data-version='privacy']").forEach(el => el.textContent = c.PRIVACY_VERSION || "");
+</script>
+</body>
+</html>

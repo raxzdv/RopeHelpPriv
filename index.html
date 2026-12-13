@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RopeHelp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<style>
+  :root {
+    --paper: #F5F3EE; --surface: #FFFFFF; --surface-2: #ECE9E1;
+    --ink: #1C1B18; --ink-2: #5E5A51; --ink-3: #6F6A5F; --line: #E3DFD5;
+    --accent: #B8441F; --accent-ink: #FFFFFF; --danger: #A12B2B; --ok: #2F5D50;
+    --radius: 14px; --ease: cubic-bezier(.2, .7, .2, 1);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #14130F; --surface: #1D1C18; --surface-2: #26241F;
+      --ink: #F2EFE8; --ink-2: #B3AEA2; --ink-3: #A39E92; --line: #2E2C27;
+      --accent: #E8785A; --accent-ink: #14130F; --danger: #F08A8A; --ok: #8FC4B0;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body {
+    background: var(--surface-2); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px; line-height: 1.5;
+    min-height: 100vh; min-height: 100dvh;
+    display: grid; place-items: center; padding: 24px;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; background: none; border: 0; }
+  button:disabled { opacity: .6; cursor: default; }
+  a { color: var(--ink); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  svg { display: block; }
+  img { display: block; }
+
+  /* ===== Teléfono ===== */
+  .phone {
+    position: relative; width: 390px; max-width: 100%;
+    height: 844px; max-height: calc(100dvh - 48px);
+    background: var(--paper); border: 1px solid var(--line); border-radius: 40px;
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .phone > * { min-width: 0; max-width: 100%; }
+  header.top { flex: none; border-bottom: 1px solid var(--line); }
+  .top-inner { height: 60px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
+  .wordmark { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 22px; }
+  .wordmark small { font-family: system-ui, sans-serif; font-size: 11px; color: var(--ink-3); font-weight: 500; margin-left: 6px; }
+  .scroll { flex: 1; overflow-x: hidden; overflow-y: auto; padding: 0 20px 170px; -webkit-overflow-scrolling: touch; }
+  .view { display: none; padding-top: 24px; }
+  .view.active { display: block; animation: fadeUp .35s var(--ease); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  h1 { font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 28px; line-height: 1.15; }
+  .lede { color: var(--ink-2); margin-top: 8px; }
+  .link { color: var(--ink-2); font-weight: 600; height: 40px; padding: 0 4px; font-size: 14px; }
+
+  /* ===== Bottom nav ===== */
+  .bottom-nav {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; height: 64px;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--surface); border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .bottom-nav button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    color: var(--ink-3); font-size: 12px; font-weight: 600; transition: color .2s;
+  }
+  .bottom-nav button svg { width: 24px; height: 24px; }
+  .bottom-nav button[aria-selected="true"] { color: var(--ink); }
+  .bottom-nav button[aria-selected="true"] svg { color: var(--accent); }
+
+  /* ===== Autenticación ===== */
+  .auth { padding-top: 32px; }
+  .auth-head { margin-bottom: 20px; }
+  .seg { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 999px; margin-bottom: 20px; }
+  .seg button { flex: 1; height: 38px; border-radius: 999px; color: var(--ink-2); font-weight: 600; font-size: 14px; transition: background .25s var(--ease); }
+  .seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .form { display: grid; gap: 16px; }
+  .form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .form .check { grid-template-columns: 20px 1fr; align-items: start; font-weight: 400; color: var(--ink-2); font-size: 14px; gap: 10px; }
+  .form .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+  .form .check a { color: var(--ink); font-weight: 600; }
+  .msg { min-height: 20px; font-size: 14px; color: var(--ink-2); margin-bottom: 12px; }
+  .msg.err { color: var(--danger); }
+  .msg.ok { color: var(--ok); }
+  input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+    width: 100%; height: 46px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font-weight: 400; font-size: 16px;
+  }
+  textarea { height: auto; padding: 12px 14px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { border-color: var(--ink-3); outline: none; box-shadow: 0 0 0 3px var(--surface-2); }
+  .btn-primary {
+    height: 50px; padding: 0 24px; border-radius: 12px; width: 100%;
+    background: var(--accent); color: var(--accent-ink); font-weight: 600;
+    transition: transform .15s var(--ease), filter .2s;
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.05); }
+  .btn-primary:active:not(:disabled) { transform: scale(.98); }
+  .err { color: var(--danger); font-size: 13px; font-weight: 400; }
+
+  /* ===== Feed ===== */
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 24px 0 16px; padding-bottom: 4px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: none; height: 34px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--ink-2); font-size: 14px; white-space: nowrap;
+    transition: border-color .2s, color .2s;
+  }
+  .chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .grid > * { min-width: 0; }
+  .empty { color: var(--ink-3); padding: 40px 0; text-align: center; grid-column: 1 / -1; }
+  .card { position: relative; padding: 8px; border-radius: var(--radius); min-width: 0; transition: background .25s var(--ease), transform .3s var(--ease); }
+  .card:hover { background: var(--surface); transform: translateY(-2px); }
+  .cover-wrap { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); padding: 0; }
+  .cover-wrap img, .fallback { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fallback { display: grid; place-items: center; font-family: "Fraunces", Georgia, serif; font-size: 32px; color: #F5F3EE; }
+  .cover-wrap img { transition: transform .5s var(--ease); }
+  .card:hover .cover-wrap img { transform: scale(1.03); }
+  .play-fab {
+    position: absolute; right: 10px; bottom: 10px; width: 48px; height: 48px; border-radius: 50%;
+    background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
+    opacity: 0; transform: translateY(8px); transition: opacity .25s var(--ease), transform .25s var(--ease);
+  }
+  .card:hover .play-fab, .cover-wrap:focus-visible .play-fab, .card.is-current .play-fab { opacity: 1; transform: none; }
+  .card-title { margin-top: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-sub { color: var(--ink-3); font-size: 14px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .card-sub > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .card-stats { display: flex; gap: 12px; margin-top: 6px; color: var(--ink-3); font-size: 13px; align-items: center; }
+  .stat { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+  .stat svg { width: 16px; height: 16px; }
+  .like-btn { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); height: 32px; padding: 0 6px; margin-left: -6px; border-radius: 8px; font-variant-numeric: tabular-nums; transition: color .2s, transform .2s var(--ease); }
+  .like-btn:hover { color: var(--accent); }
+  .like-btn[aria-pressed="true"] { color: var(--accent); }
+  .like-btn[aria-pressed="true"] svg { fill: currentColor; }
+  .like-btn:active { transform: scale(.9); }
+  .eq { display: none; gap: 2px; align-items: flex-end; height: 14px; }
+  .card.is-playing .eq { display: inline-flex; }
+  .eq i { width: 3px; height: 14px; background: var(--accent); border-radius: 2px; animation: eq .9s var(--ease) infinite; }
+  .eq i:nth-child(2) { animation-delay: .2s; }
+  .eq i:nth-child(3) { animation-delay: .4s; }
+  @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+
+  /* ===== Subir ===== */
+  .upload { display: grid; gap: 20px; margin-top: 24px; }
+  .drop { position: relative; aspect-ratio: 16 / 10; border-radius: var(--radius); border: 1.5px dashed var(--ink-3); background: var(--surface); display: grid; place-items: center; overflow: hidden; cursor: pointer; }
+  .drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .drop-hint { text-align: center; color: var(--ink-3); font-size: 14px; padding: 16px; }
+  .drop-hint strong { display: block; color: var(--ink); font-weight: 600; margin-bottom: 4px; }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .fields { display: grid; gap: 16px; }
+  .field { display: grid; gap: 6px; }
+  .field label, .fields > label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .file-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .file-row .name { flex: 1; min-width: 0; color: var(--ink-3); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pick { position: relative; display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .submit-row { margin-top: 4px; }
+
+  /* ===== Perfil ===== */
+  #view-profile { padding-top: 0; }
+  .p-banner { height: 132px; margin: 0 -20px; position: relative; overflow: hidden; }
+  .p-banner img { width: 100%; height: 100%; object-fit: cover; }
+  .p-head { position: relative; margin-top: -44px; }
+  .p-avatar { width: 92px; height: 92px; border-radius: 50%; overflow: hidden; border: 4px solid var(--paper); background: var(--surface-2); display: grid; place-items: center; color: var(--ink-2); font-family: "Fraunces", Georgia, serif; font-size: 34px; }
+  .p-avatar img { width: 100%; height: 100%; object-fit: cover; }
+  #p-name { margin-top: 12px; font-size: 26px; }
+  .p-meta { color: var(--ink-3); font-size: 14px; margin-top: 2px; }
+  .p-bio { margin-top: 10px; color: var(--ink-2); font-size: 15px; white-space: pre-wrap; }
+  .p-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .p-link { height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 13px; text-decoration: none; }
+  .p-actions { margin-top: 16px; }
+  .p-actions .btn-primary { height: 44px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .metric { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .metric b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .metric small { color: var(--ink-3); font-size: 13px; }
+  .p-sec { font-size: 18px; font-weight: 600; margin: 28px 0 8px; }
+  .p-list { display: grid; gap: 4px; }
+  .p-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; text-align: left; width: 100%; transition: background .2s var(--ease); }
+  .p-row:hover { background: var(--surface); }
+  .p-row-cover { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; flex: none; }
+  .p-row-cover img, .p-row-cover .fallback { font-size: 18px; }
+  .p-row-info { flex: 1; min-width: 0; display: grid; }
+  .p-row-info .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .p-row-info .s, .p-row > .s { color: var(--ink-3); font-size: 13px; white-space: nowrap; }
+  .p-row > .s { font-variant-numeric: tabular-nums; }
+  .account { margin-top: 32px; display: grid; gap: 12px; justify-items: start; }
+  .legal { display: flex; gap: 16px; font-size: 13px; }
+  .legal a { color: var(--ink-3); }
+
+  /* ===== Hoja de edición ===== */
+  .sheet-back { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; }
+  .sheet { width: 100%; max-height: 92%; overflow-y: auto; background: var(--paper); border-radius: 20px 20px 0 0; padding: 0 20px 32px; animation: sheetUp .35s var(--ease); }
+  @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sheet-head { position: sticky; top: 0; z-index: 1; background: var(--paper); display: flex; align-items: center; justify-content: space-between; height: 56px; margin: 0 -20px 20px; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .sheet-head strong { font-size: 16px; }
+  .sheet-head .link.strong { color: var(--accent); }
+  .sheet-body { display: grid; gap: 16px; }
+  .sheet-body > label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+  .pick-row { display: flex; gap: 12px; align-items: center; }
+  .avatar-pick { position: relative; width: 76px; height: 76px; border-radius: 50%; flex: none; overflow: hidden; background: var(--surface-2); border: 1px dashed var(--ink-3); cursor: pointer; }
+  .avatar-pick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .avatar-pick input, .banner-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .banner-pick { position: relative; flex: 1; height: 76px; border-radius: 12px; overflow: hidden; background: var(--surface-2); border: 1px dashed var(--ink-3); display: grid; place-items: center; color: var(--ink-3); font-size: 14px; font-weight: 400; cursor: pointer; }
+  .banner-pick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .count { color: var(--ink-3); font-size: 12px; font-weight: 400; justify-self: end; }
+  fieldset { border: 0; padding: 0; display: grid; gap: 10px; }
+  legend { font-size: 14px; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+  .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
+  .sw { width: 36px; height: 36px; border-radius: 50%; border: 2px solid transparent; }
+  .sw[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--paper); }
+
+  /* ===== Reproductor ===== */
+  .player { position: absolute; bottom: 64px; left: 0; right: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line); transform: translateY(100%); transition: transform .4s var(--ease); }
+  .player.open { transform: none; }
+  .player-inner { padding: 10px 16px; display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; }
+  .player-cover { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
+  .player-cover img, .player-cover .fallback { font-size: 18px; }
+  .player-info { min-width: 0; }
+  .player-info .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .player-info .a { color: var(--ink-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .progress { width: 100%; margin-top: 4px; accent-color: var(--accent); }
+  .time { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .player-controls { display: flex; align-items: center; gap: 8px; }
+  .round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s var(--ease); }
+  .round:active { transform: scale(.92); }
+  .round.main { background: var(--ink); color: var(--paper); }
+  .round.like { color: var(--ink-2); }
+  .round.like.on { color: var(--accent); }
+  .round.like svg { fill: none; }
+  .round.like.on svg { fill: currentColor; }
+
+  /* ===== Toast ===== */
+  .toast { position: absolute; left: 20px; right: 20px; bottom: 150px; z-index: 50; background: var(--ink); color: var(--paper); padding: 12px 16px; border-radius: 12px; font-size: 14px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity .25s var(--ease), transform .25s var(--ease); }
+  .toast.show { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+  @media (max-width: 500px) {
+    body { padding: 0; display: block; }
+    .phone { width: 100%; height: 100vh; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  }
+
+  /* ===== Entrada estilo Spotify ===== */
+  .auth { padding: 40px 0 32px; }
+  .auth-col { max-width: 325px; margin: 0 auto; display: grid; gap: 16px; }
+  .auth-logo {
+    width: 48px; height: 48px; border-radius: 50%; margin: 0 auto;
+    background: var(--ink); color: var(--paper); display: grid; place-items: center;
+    font-family: "Fraunces", Georgia, serif; font-size: 24px; font-weight: 600;
+  }
+  .auth-title {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-weight: 800; font-size: 32px; line-height: 1.15; text-align: center;
+    margin: 8px 0 4px;
+  }
+  .auth-col .msg { text-align: center; margin: 0; }
+  .auth-form { display: grid; gap: 16px; }
+  .fl { display: grid; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  .fl input[type="text"], .fl input[type="email"], .fl input[type="password"] {
+    height: 48px; padding: 0 12px; border-radius: 4px;
+    border: 1px solid var(--ink-3); background: transparent;
+    font-size: 16px; font-weight: 400; color: var(--ink);
+  }
+  .fl input::placeholder { color: var(--ink-3); }
+  .fl input:focus { border-color: var(--ink); box-shadow: none; outline: 2px solid var(--accent); outline-offset: 0; }
+  .check {
+    display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start;
+    font-size: 14px; font-weight: 400; color: var(--ink-2);
+  }
+  .check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+  .check a { color: var(--ink); font-weight: 700; }
+  .checks { display: grid; gap: 12px; }
+  .pill {
+    height: 48px; width: 100%; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px;
+    transition: transform .15s var(--ease), filter .2s, border-color .2s;
+  }
+  .pill-main { background: var(--accent); color: var(--accent-ink); }
+  .pill-main:hover:not(:disabled) { filter: brightness(1.08); transform: scale(1.01); }
+  .pill-main:active:not(:disabled) { transform: scale(.98); }
+  .pill-out { border: 1px solid var(--ink-3); color: var(--ink); background: transparent; }
+  .pill-out:hover { border-color: var(--ink); }
+  .link-c {
+    justify-self: center; height: 36px; padding: 0 8px;
+    color: var(--ink); font-weight: 700; font-size: 14px;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .auth-social { display: grid; gap: 12px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--ink-2); font-size: 14px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .auth-foot {
+    margin-top: 24px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: var(--ink-2); font-size: 15px; text-align: center;
+  }
+  .auth-foot button { height: 40px; color: var(--ink); font-weight: 700; font-size: 15px; }
+
+  /* El reproductor solo se ve con una canción abierta */
+  .player { visibility: hidden; transition: transform .4s var(--ease), visibility .4s; }
+  .player.open { visibility: visible; }
+
+  /* ===== Identidad propia de la entrada ===== */
+  .auth { padding: 48px 0 32px; }
+  .auth-col { max-width: 340px; gap: 18px; }
+  .auth-mark { display: flex; align-items: flex-end; justify-content: center; gap: 4px; height: 36px; margin: 0 auto; }
+  .auth-mark i { width: 5px; background: var(--accent); border-radius: 3px; }
+  .auth-mark i:nth-child(1) { height: 14px; }
+  .auth-mark i:nth-child(2) { height: 26px; }
+  .auth-mark i:nth-child(3) { height: 36px; }
+  .auth-mark i:nth-child(4) { height: 22px; }
+  .auth-mark i:nth-child(5) { height: 10px; }
+  .auth-title {
+    font-family: "Fraunces", Georgia, serif; font-weight: 500; font-size: 30px;
+    line-height: 1.15; margin: 20px 0 0;
+  }
+  .auth-sub { text-align: center; color: var(--ink-2); font-size: 15px; margin-top: -6px; }
+  .fl { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .fl input[type="text"], .fl input[type="email"], .fl input[type="password"] {
+    height: 50px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--surface); padding: 0 14px;
+  }
+  .fl input::placeholder { color: var(--ink-3); }
+  .fl input:focus { border-color: var(--ink-3); outline: none; box-shadow: 0 0 0 3px var(--surface-2); }
+  .pill {
+    height: 50px; border-radius: 12px; font-size: 16px; font-weight: 600;
+  }
+  .pill-main:hover:not(:disabled) { filter: brightness(1.05); transform: none; }
+  .link-c {
+    justify-self: start; height: auto; padding: 0; color: var(--ink-2);
+    font-weight: 500; font-size: 14px; text-decoration: none; text-underline-offset: 0;
+  }
+  .link-c:hover { color: var(--ink); text-decoration: underline; }
+  .check { font-size: 13px; }
+  .check a { color: var(--accent); font-weight: 600; }
+  .auth-foot { margin-top: 28px; font-size: 14px; }
+  .auth-foot button { font-size: 14px; font-weight: 600; color: var(--accent); height: auto; padding: 4px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="top">
+    <div class="top-inner">
+      <div class="wordmark">RopeHelp<small>prueba</small></div>
+      <button class="link" id="logout" type="button" hidden>Salir</button>
+    </div>
+  </header>
+
+  <!-- ENTRAR / REGISTRARSE -->
+  <section id="auth" class="scroll auth">
+    <div class="auth-col">
+      <div class="auth-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <h1 class="auth-title" id="auth-title">Entra a RopeHelp</h1>
+      <p class="auth-sub" id="auth-sub">Tu música, lista para quien decide.</p>
+      <p class="msg" id="auth-msg" role="status"></p>
+
+      <form id="f-login" class="auth-form" novalidate>
+        <label class="fl">Correo electrónico
+          <input type="email" id="l-email" autocomplete="email" placeholder="nombre@dominio.com">
+        </label>
+        <label class="fl">Contraseña
+          <input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña">
+        </label>
+        <button class="pill pill-main" type="submit">Entrar</button>
+        <button class="link-c" type="button" id="to-reset">Olvidé mi contraseña</button>
+      </form>
+
+      <form id="f-register" class="auth-form" novalidate hidden>
+        <label class="fl">Nombre artístico
+          <input type="text" id="r-name" maxlength="40" placeholder="Cómo te verá el público">
+        </label>
+        <label class="fl">Dirección de email
+          <input type="email" id="r-email" autocomplete="email" placeholder="nombre@dominio.com">
+        </label>
+        <label class="fl">Contraseña
+          <input type="password" id="r-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+        </label>
+        <div class="checks">
+          <label class="check">
+            <input type="checkbox" id="r-terms">
+            <span>Acepto los <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a> y el <a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="r-age">
+            <span>Tengo 18 años o más, o la autorización de mi tutor.</span>
+          </label>
+        </div>
+        <button class="pill pill-main" type="submit">Crear mi cuenta</button>
+      </form>
+
+      <form id="f-reset" class="auth-form" novalidate hidden>
+        <label class="fl">Correo de tu cuenta
+          <input type="email" id="rs-email" placeholder="nombre@dominio.com">
+        </label>
+        <button class="pill pill-main" type="submit">Enviar enlace</button>
+        <button class="link-c" type="button" id="back-login">Volver a iniciar sesión</button>
+      </form>
+
+      <form id="f-newpass" class="auth-form" novalidate hidden>
+        <label class="fl">Nueva contraseña
+          <input type="password" id="np-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres">
+        </label>
+        <button class="pill pill-main" type="submit">Guardar contraseña</button>
+      </form>
+
+      <div class="auth-foot" id="auth-foot">
+        <span id="auth-switch-q">¿No tienes cuenta?</span>
+        <button type="button" id="auth-switch" data-target="register">Crear cuenta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <main id="app" class="scroll" hidden>
+    <section class="view active" id="view-feed">
+      <h1>Música nueva</h1>
+      <p class="lede">Toca una portada para escuchar. Dale like a lo que te guste.</p>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="view" id="view-upload">
+      <h1>Subir canción</h1>
+      <p class="lede">Agrega la portada, el audio y los datos del tema.</p>
+      <form id="f-upload" class="upload" novalidate>
+        <div>
+          <label class="drop" id="drop">
+            <div class="drop-hint" id="drop-hint"><strong>Foto de portada</strong>JPG, PNG o WEBP, hasta 5 MB</div>
+            <img id="cover-preview" alt="" hidden>
+            <input type="file" id="cover-input" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <p class="err" id="err-cover"></p>
+        </div>
+        <div class="fields">
+          <div class="file-row">
+            <span class="name" id="audio-name">Ningún archivo de audio</span>
+            <label class="pick">Elegir audio<input type="file" id="audio-input" accept="audio/*"></label>
+          </div>
+          <p class="err" id="err-audio"></p>
+          <div class="field">
+            <label>Título <input type="text" id="u-title" maxlength="60"></label>
+            <p class="err" id="err-title"></p>
+          </div>
+          <div class="row2">
+            <label class="field">Álbum o EP <input type="text" id="u-album" maxlength="60"></label>
+            <label class="field">Año <input type="number" id="u-year" min="1950" max="2030"></label>
+          </div>
+          <label>Género <select id="u-genre"></select></label>
+          <div class="submit-row">
+            <button class="btn-primary" id="publish" type="submit">Publicar canción</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="view" id="view-profile">
+      <div class="p-banner" id="p-banner"></div>
+      <div class="p-head">
+        <div class="p-avatar" id="p-avatar"></div>
+        <h1 id="p-name"></h1>
+        <div class="p-meta" id="p-meta"></div>
+        <p class="p-bio" id="p-bio" hidden></p>
+        <div class="p-links" id="p-links"></div>
+        <div class="p-actions"><button class="btn-primary" id="p-edit" type="button">Editar perfil</button></div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><b id="m-tracks">0</b><small>Canciones</small></div>
+        <div class="metric"><b id="m-views">0</b><small>Vistas</small></div>
+        <div class="metric"><b id="m-likes">0</b><small>Likes</small></div>
+      </div>
+      <h2 class="p-sec">Tus canciones</h2>
+      <div class="p-list" id="p-list"></div>
+      <div class="account">
+        <button class="link" id="logout-p" type="button">Cerrar sesión</button>
+        <div class="legal">
+          <a href="terminos.html" target="_blank" rel="noopener">Términos de uso</a>
+          <a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hoja: editar perfil -->
+  <div class="sheet-back" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-head">
+        <button class="link" id="sheet-cancel" type="button">Cancelar</button>
+        <strong id="sheet-title">Editar perfil</strong>
+        <button class="link strong" id="sheet-save" type="button">Guardar</button>
+      </div>
+      <div class="sheet-body">
+        <div class="pick-row">
+          <label class="avatar-pick" aria-label="Cambiar foto de perfil">
+            <img id="e-avatar-img" alt="" hidden>
+            <input type="file" id="e-avatar" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <label class="banner-pick">
+            <img id="e-banner-img" alt="" hidden>
+            <span id="e-banner-text">Foto de banner (opcional)</span>
+            <input type="file" id="e-banner" accept="image/jpeg,image/png,image/webp">
+          </label>
+        </div>
+        <label>Nombre artístico <input type="text" id="e-name" maxlength="40"></label>
+        <p class="err" id="e-err-name"></p>
+        <label>Bio <textarea id="e-bio" rows="3" maxlength="160"></textarea><span class="count" id="e-count">0/160</span></label>
+        <label>Género principal <select id="e-genre"></select></label>
+        <fieldset>
+          <legend>Color del banner</legend>
+          <div class="swatches" id="e-swatches"></div>
+        </fieldset>
+        <label>Instagram <input type="text" id="e-ig" placeholder="https://instagram.com/tu_usuario"></label>
+        <label>Spotify <input type="text" id="e-sp" placeholder="https://open.spotify.com/artist/..."></label>
+        <label>YouTube <input type="text" id="e-yt" placeholder="https://youtube.com/@tu_canal"></label>
+        <p class="err" id="e-err-links"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reproductor -->
+  <div class="player" id="player" aria-label="Reproductor">
+    <div class="player-inner">
+      <div class="player-cover" id="p-cover"></div>
+      <div class="player-info">
+        <div class="t" id="p-title"></div>
+        <div class="a" id="p-artist"></div>
+        <input type="range" class="progress" id="p-progress" min="0" max="100" value="0" step="0.1" aria-label="Progreso">
+        <div class="time"><span id="p-cur">0:00</span> / <span id="p-dur">0:00</span></div>
+      </div>
+      <div class="player-controls">
+        <button class="round like" id="p-like" type="button" aria-label="Me gusta" aria-pressed="false"></button>
+        <button class="round main" id="p-toggle" type="button" aria-label="Reproducir o pausar">
+          <svg id="icon-play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <nav class="bottom-nav" id="nav" role="tablist" aria-label="Secciones" hidden>
+    <button role="tab" aria-selected="true" data-tab="feed" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>
+      Inicio
+    </button>
+    <button role="tab" aria-selected="false" data-tab="upload" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      Subir
+    </button>
+    <button role="tab" aria-selected="false" data-tab="profile" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      Perfil
+    </button>
+  </nav>
+</div>
+
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+(() => {
+  // ---------- Configuración y estado ----------
+  const cfg = window.ROPEHELP_CONFIG || {};
+  const configured = !!cfg.SUPABASE_URL && !cfg.SUPABASE_URL.includes("TU-PROYECTO");
+  const sb = configured && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = s => { s = isFinite(s) && s > 0 ? s : 0; return Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"); };
+  const num = n => Number(n || 0).toLocaleString("es");
+  const stamp = () => Date.now().toString(36);
+  const safe = n => n.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+  const hash = s => [...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0);
+  const SW = ["#B8441F", "#2F5D50", "#3C3A6B", "#8A5A2B", "#4A6B2A", "#6B2F4A"];
+  const GENRES = ["Pop", "Rock", "Hip hop", "Electrónica", "Latino", "Indie", "Otro"];
+  const MAX_IMG = 5 * 1024 * 1024, MAX_AUD = 30 * 1024 * 1024;
+  const ACCEPT_IMG = ["image/jpeg", "image/png", "image/webp"];
+  const ICON_HEART = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/></svg>';
+  const ICON_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+
+  const S = {
+    user: null, profile: null, tracks: [], liked: new Set(),
+    current: null, genre: "Todos", draft: null, recovering: false,
+    up: { cover: null, audio: null }
+  };
+  const audio = $("#audio");
+
+  // ---------- Utilidades ----------
+  const publicUrl = (bucket, path) => path ? sb.storage.from(bucket).getPublicUrl(path).data.publicUrl : null;
+  const find = id => S.tracks.find(t => t.id === id);
+
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  function friendly(err) {
+    const m = (err && err.message) || "";
+    if (/Invalid login/i.test(m)) return "Correo o contraseña incorrectos.";
+    if (/already registered|already been registered/i.test(m)) return "Ese correo ya tiene una cuenta.";
+    if (/Password should|at least 6|at least 8/i.test(m)) return "La contraseña debe tener al menos 8 caracteres.";
+    if (/Email not confirmed/i.test(m)) return "Confirma tu correo para entrar. Revisa tu bandeja.";
+    if (/aceptar los términos/i.test(m)) return "Debes aceptar los términos y el aviso de privacidad.";
+    if (/row-level security|policy/i.test(m)) return "No tienes permiso para hacer esto.";
+    if (/too large|exceeded|size/i.test(m)) return "El archivo es demasiado grande.";
+    return m || "Algo salió mal. Intenta de nuevo.";
+  }
+
+  function setBusy(btn, on, label) {
+    if (!btn) return;
+    if (on) {
+      btn.dataset.label = btn.dataset.label || btn.textContent;
+      btn.textContent = label || "Espera…";
+      btn.disabled = true;
+    } else {
+      btn.textContent = btn.dataset.label || btn.textContent;
+      btn.disabled = false;
+    }
+  }
+
+  function probeDuration(file) {
+    return new Promise(resolve => {
+      const url = URL.createObjectURL(file);
+      const a = new Audio();
+      a.preload = "metadata";
+      a.onloadedmetadata = () => { resolve(isFinite(a.duration) ? a.duration : 0); URL.revokeObjectURL(url); };
+      a.onerror = () => { resolve(0); URL.revokeObjectURL(url); };
+      a.src = url;
+    });
+  }
+
+  function cleanUrl(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" ? u.href : null;
+    } catch (e) { return null; }
+  }
+
+  // ---------- Opciones de género ----------
+  const genreOptions = GENRES.map(g => `<option>${g}</option>`).join("");
+  $("#u-genre").innerHTML = genreOptions;
+  $("#e-genre").innerHTML = genreOptions;
+
+  // ---------- Autenticación ----------
+  let authMode = "login";
+  function setMsg(t, kind = "") { const el = $("#auth-msg"); el.textContent = t; el.className = "msg " + kind; }
+
+  function setAuthMode(m) {
+    authMode = m;
+    $$("[data-auth]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.auth === m)));
+    $("#f-login").hidden = m !== "login";
+    $("#f-register").hidden = m !== "register";
+    $("#f-reset").hidden = m !== "reset";
+    $("#f-newpass").hidden = m !== "newpass";
+    const sub = m === "reset" || m === "newpass";
+    $("#auth-foot").hidden = sub;
+    $("#auth-switch-q").textContent = m === "register" ? "¿Ya tienes cuenta?" : "¿Todavía no tienes cuenta?";
+    $("#auth-switch").textContent = m === "register" ? "Entrar" : "Crear cuenta";
+    $("#auth-sub").textContent = m === "register" ? "Sube tu música y deja que te encuentren." : "Tu música, lista para quien decide.";
+    $("#auth-sub").hidden = sub;
+    $("#auth-switch").dataset.target = m === "register" ? "login" : "register";
+    $("#auth-title").textContent = { login: "Entra a RopeHelp", register: "Crea tu cuenta de artista", reset: "Recuperar acceso", newpass: "Elige una contraseña nueva" }[m];
+    setMsg("");
+  }
+
+  $("#auth-switch").addEventListener("click", e => setAuthMode(e.currentTarget.dataset.target));
+  $$("[data-oauth]").forEach(b => b.addEventListener("click", async () => {
+    if (!sb) return;
+    const { error } = await sb.auth.signInWithOAuth({
+      provider: b.dataset.oauth,
+      options: { redirectTo: location.origin + location.pathname }
+    });
+    if (error) setMsg(friendly(error), "err");
+  }));
+  $("#to-reset").addEventListener("click", () => setAuthMode("reset"));
+  $("#back-login").addEventListener("click", () => setAuthMode("login"));
+
+  $("#f-login").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("#l-email").value.trim(), pass = $("#l-pass").value;
+    if (!email || !pass) return setMsg("Escribe tu correo y tu contraseña.", "err");
+    const btn = e.target.querySelector("button[type=submit]");
+    setBusy(btn, true, "Entrando…");
+    const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+    setBusy(btn, false);
+    if (error) setMsg(friendly(error), "err");
+  });
+
+  $("#f-register").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#r-name").value.trim(), email = $("#r-email").value.trim(), pass = $("#r-pass").value;
+    if (!name || name.length > 40) return setMsg("Pon tu nombre artístico (máximo 40 caracteres).", "err");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg("Escribe un correo válido.", "err");
+    if (pass.length < 8) return setMsg("La contraseña debe tener al menos 8 caracteres.", "err");
+    if (!$("#r-terms").checked) return setMsg("Acepta los Términos de uso y el Aviso de privacidad para continuar.", "err");
+    if (!$("#r-age").checked) return setMsg("Confirma que tienes 18 años o la autorización de tu tutor.", "err");
+
+    const btn = e.target.querySelector("button[type=submit]");
+    setBusy(btn, true, "Creando cuenta…");
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password: pass,
+      options: {
+        emailRedirectTo: location.origin + location.pathname,
+        data: {
+          display_name: name,
+          terms_version: cfg.TERMS_VERSION,
+          privacy_version: cfg.PRIVACY_VERSION
+        }
+      }
+    });
+    setBusy(btn, false);
+    if (error) return setMsg(friendly(error), "err");
+    if (!data.session) {
+      e.target.reset();
+      setAuthMode("login");
+      setMsg("Te enviamos un correo para confirmar tu cuenta. Confírmala y luego entra.", "ok");
+    }
+  });
+
+  $("#f-reset").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = $("#rs-email").value.trim();
+    if (!email) return setMsg("Escribe el correo de tu cuenta.", "err");
+    const btn = e.target.querySelector("button[type=submit]");
+    setBusy(btn, true, "Enviando…");
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    setBusy(btn, false);
+    if (error) return setMsg(friendly(error), "err");
+    setMsg("Si el correo existe, te enviamos un enlace para cambiar tu contraseña.", "ok");
+  });
+
+  $("#f-newpass").addEventListener("submit", async e => {
+    e.preventDefault();
+    const pass = $("#np-pass").value;
+    if (pass.length < 8) return setMsg("La contraseña debe tener al menos 8 caracteres.", "err");
+    const btn = e.target.querySelector("button[type=submit]");
+    setBusy(btn, true, "Guardando…");
+    const { error } = await sb.auth.updateUser({ password: pass });
+    setBusy(btn, false);
+    if (error) return setMsg(friendly(error), "err");
+    S.recovering = false;
+    history.replaceState(null, "", location.pathname);
+    toast("Contraseña actualizada.");
+    const { data } = await sb.auth.getSession();
+    handleSession(data.session);
+  });
+
+  $("#logout").addEventListener("click", () => sb.auth.signOut());
+  $("#logout-p").addEventListener("click", () => sb.auth.signOut());
+
+  function showShell(on) {
+    $("#auth").hidden = on;
+    $("#app").hidden = !on;
+    $("#nav").hidden = !on;
+    $("#logout").hidden = !on;
+  }
+
+  async function handleSession(session) {
+    if (S.recovering) { showShell(false); setAuthMode("newpass"); return; }
+    if (!session) {
+      S.user = null; S.profile = null; S.tracks = []; S.liked = new Set(); S.current = null;
+      audio.pause(); audio.removeAttribute("src"); audio.load();
+      $("#player").classList.remove("open");
+      showShell(false);
+      setAuthMode("login");
+      return;
+    }
+    S.user = session.user;
+    const { data, error } = await sb.from("profiles").select("*").eq("id", S.user.id).maybeSingle();
+    if (error || !data) {
+      toast("No encontramos tu perfil. Escribe a soporte.");
+      await sb.auth.signOut();
+      return;
+    }
+    S.profile = data;
+    showShell(true);
+    await loadData();
+    go("feed");
+  }
+
+  // ---------- Datos ----------
+  function toTrack(r) {
+    return {
+      id: r.id,
+      title: r.title,
+      album: r.album,
+      genre: r.genre,
+      year: r.year,
+      duration: Number(r.duration) || 0,
+      artist: (r.profiles && r.profiles.display_name) || "Artista",
+      cover: publicUrl("covers", r.cover_path),
+      audio: publicUrl("audio", r.audio_path),
+      views: r.views,
+      likes: r.likes_count,
+      liked: S.liked.has(r.id),
+      mine: r.owner_id === S.user.id
+    };
+  }
+
+  async function loadData() {
+    const [t, l] = await Promise.all([
+      sb.from("tracks")
+        .select("id,owner_id,title,album,genre,year,duration,cover_path,audio_path,views,likes_count,profiles(display_name)")
+        .order("created_at", { ascending: false })
+        .limit(200),
+      sb.from("likes").select("track_id").eq("user_id", S.user.id)
+    ]);
+    if (t.error) toast("No pudimos cargar las canciones.");
+    S.liked = new Set((l.data || []).map(x => x.track_id));
+    S.tracks = (t.data || []).map(toTrack);
+    renderAll();
+  }
+
+  async function toggleLike(id) {
+    const t = find(id);
+    if (!t) return;
+    const was = t.liked;
+    t.liked = !was;
+    t.likes += was ? -1 : 1;
+    if (t.liked) S.liked.add(id); else S.liked.delete(id);
+    renderAll();
+
+    const req = was
+      ? sb.from("likes").delete().eq("user_id", S.user.id).eq("track_id", id)
+      : sb.from("likes").insert({ user_id: S.user.id, track_id: id });
+    const { error } = await req;
+    if (error) {
+      t.liked = was;
+      t.likes += was ? 1 : -1;
+      if (was) S.liked.add(id); else S.liked.delete(id);
+      renderAll();
+      toast("No se pudo guardar tu like.");
+    }
+  }
+
+  // ---------- Navegación ----------
+  function go(name) {
+    $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+    $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + name));
+    $("#app").scrollTop = 0;
+    if (name === "profile") renderProfile();
+    if (name === "upload" && !$("#u-title").value && S.profile) {
+      // Nada que prellenar: el artista se toma del perfil al publicar
+    }
+  }
+  $$("[data-tab]").forEach(b => b.addEventListener("click", () => go(b.dataset.tab)));
+
+  // ---------- Render ----------
+  function renderAll() {
+    renderFeed();
+    renderPlayer();
+    renderProfile();
+  }
+
+  function cardHTML(t) {
+    const bg = SW[hash(t.id) % SW.length];
+    const cover = t.cover
+      ? `<img src="${esc(t.cover)}" alt="" loading="lazy">`
+      : `<div class="fallback" style="background:${bg}">${esc(t.title.charAt(0).toUpperCase())}</div>`;
+    const cur = S.current === t.id;
+    return `<article class="card${cur ? " is-current" : ""}${cur && !audio.paused ? " is-playing" : ""}">
+      <button class="cover-wrap" data-play="${esc(t.id)}" aria-label="Reproducir ${esc(t.title)} de ${esc(t.artist)}">
+        ${cover}
+        <span class="play-fab" aria-hidden="true">${PLAY}</span>
+      </button>
+      <div class="card-title">${esc(t.title)}</div>
+      <div class="card-sub"><span>${esc(t.artist)}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="card-stats">
+        <span class="stat">${ICON_EYE}${num(t.views)}</span>
+        <button class="like-btn" data-like="${esc(t.id)}" aria-pressed="${t.liked}" aria-label="Me gusta ${esc(t.title)}">${ICON_HEART}<span>${num(t.likes)}</span></button>
+      </div>
+    </article>`;
+  }
+
+  function renderFeed() {
+    const genres = ["Todos", ...new Set(S.tracks.map(t => t.genre))];
+    $("#chips").innerHTML = genres.map(g =>
+      `<button class="chip" type="button" data-genre="${esc(g)}" aria-pressed="${g === S.genre}">${esc(g)}</button>`).join("");
+    const list = S.tracks.filter(t => S.genre === "Todos" || t.genre === S.genre);
+    $("#grid").innerHTML = list.length
+      ? list.map(cardHTML).join("")
+      : `<p class="empty">${S.tracks.length ? "No hay canciones en este género." : "Aún no hay canciones. Sé la primera persona en subir una."}</p>`;
+  }
+
+  function renderPlayer() {
+    const t = find(S.current);
+    $("#player").classList.toggle("open", !!t);
+    if (!t) return;
+    $("#p-title").textContent = t.title;
+    $("#p-artist").textContent = t.artist;
+    $("#p-cover").innerHTML = t.cover
+      ? `<img src="${esc(t.cover)}" alt="">`
+      : `<div class="fallback" style="background:${SW[hash(t.id) % SW.length]}">${esc(t.title.charAt(0))}</div>`;
+    $("#p-dur").textContent = fmt(t.duration);
+    const like = $("#p-like");
+    like.innerHTML = ICON_HEART;
+    like.setAttribute("aria-pressed", String(t.liked));
+    like.classList.toggle("on", t.liked);
+    $("#icon-play").hidden = !audio.paused;
+    $("#icon-pause").hidden = audio.paused;
+  }
+
+  function renderProfile() {
+    const p = S.profile;
+    if (!p) return;
+    const links = p.links || {};
+
+    const banner = $("#p-banner");
+    const bannerUrl = publicUrl("covers", p.banner_path);
+    banner.style.backgroundColor = p.banner_color || SW[0];
+    banner.innerHTML = bannerUrl ? `<img src="${esc(bannerUrl)}" alt="">` : "";
+
+    const avatarUrl = publicUrl("covers", p.avatar_path);
+    $("#p-avatar").innerHTML = avatarUrl
+      ? `<img src="${esc(avatarUrl)}" alt="Foto de perfil">`
+      : `<span>${esc((p.display_name || "?").charAt(0).toUpperCase())}</span>`;
+
+    $("#p-name").textContent = p.display_name;
+    $("#p-meta").textContent = `Artista · ${p.genre || "Indie"}`;
+    $("#p-bio").textContent = p.bio || "";
+    $("#p-bio").hidden = !p.bio;
+
+    const SITE = { ig: "Instagram", sp: "Spotify", yt: "YouTube" };
+    $("#p-links").innerHTML = Object.entries(SITE)
+      .filter(([k]) => links[k])
+      .map(([k, label]) => `<a class="p-link" href="${esc(links[k])}" target="_blank" rel="noopener noreferrer">${label}</a>`)
+      .join("");
+
+    const mine = S.tracks.filter(t => t.mine);
+    $("#m-tracks").textContent = num(mine.length);
+    $("#m-views").textContent = num(mine.reduce((a, t) => a + t.views, 0));
+    $("#m-likes").textContent = num(mine.reduce((a, t) => a + t.likes, 0));
+
+    $("#p-list").innerHTML = mine.length
+      ? mine.map(t => `
+        <button class="p-row" data-play="${esc(t.id)}" aria-label="Reproducir ${esc(t.title)}">
+          <span class="p-row-cover">${t.cover ? `<img src="${esc(t.cover)}" alt="">` : `<span class="fallback">${esc(t.title.charAt(0))}</span>`}</span>
+          <span class="p-row-info">
+            <span class="t">${esc(t.title)}</span>
+            <span class="s">${esc(t.genre)} · ${num(t.views)} vistas · ${num(t.likes)} likes</span>
+          </span>
+          <span class="s">${fmt(t.duration)}</span>
+        </button>`).join("")
+      : `<p class="empty">Aún no has subido canciones.</p>`;
+  }
+
+  // ---------- Feed: interacción ----------
+  $("#chips").addEventListener("click", e => {
+    const b = e.target.closest("[data-genre]");
+    if (b) { S.genre = b.dataset.genre; renderFeed(); }
+  });
+
+  $("#grid").addEventListener("click", e => {
+    const like = e.target.closest("[data-like]");
+    if (like) { toggleLike(like.dataset.like); return; }
+    const p = e.target.closest("[data-play]");
+    if (p) play(p.dataset.play);
+  });
+
+  $("#p-list").addEventListener("click", e => {
+    const p = e.target.closest("[data-play]");
+    if (p) play(p.dataset.play);
+  });
+
+  // ---------- Reproductor ----------
+  function play(id) {
+    const t = find(id);
+    if (!t) return;
+    if (S.current === id) { togglePlay(); return; }
+    S.current = id;
+    audio.src = t.audio;
+    audio.play().catch(() => toast("No se pudo reproducir esta canción."));
+    t.views += 1;
+    renderAll();
+    sb.rpc("register_view", { p_track_id: id }).then(({ data, error }) => {
+      if (error || !data) t.views -= 1; // ya contó hoy o hubo error
+      renderAll();
+    });
+  }
+
+  function togglePlay() {
+    if (!S.current) return;
+    if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+  }
+
+  $("#p-toggle").addEventListener("click", togglePlay);
+  $("#p-like").addEventListener("click", () => { if (S.current) toggleLike(S.current); });
+  $("#p-progress").addEventListener("input", e => {
+    if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration;
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    $("#p-cur").textContent = fmt(audio.currentTime);
+    $("#p-progress").value = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+  });
+  audio.addEventListener("loadedmetadata", () => {
+    const t = find(S.current);
+    if (t && isFinite(audio.duration)) t.duration = audio.duration;
+    renderPlayer();
+  });
+  audio.addEventListener("play", renderAll);
+  audio.addEventListener("pause", renderAll);
+  audio.addEventListener("ended", () => { renderPlayer(); renderFeed(); });
+
+  // ---------- Subir ----------
+  function setUpErr(id, msg) { $("#" + id).textContent = msg; }
+
+  function pickCover(f) {
+    if (!f) return;
+    if (!ACCEPT_IMG.includes(f.type)) return setUpErr("err-cover", "Usa una imagen JPG, PNG o WEBP.");
+    if (f.size > MAX_IMG) return setUpErr("err-cover", "La portada pesa más de 5 MB.");
+    S.up.cover = f;
+    setUpErr("err-cover", "");
+    const img = $("#cover-preview");
+    img.src = URL.createObjectURL(f);
+    img.hidden = false;
+    $("#drop-hint").hidden = true;
+  }
+
+  function pickAudio(f) {
+    if (!f) return;
+    if (!f.type.startsWith("audio/")) return setUpErr("err-audio", "Elige un archivo de audio.");
+    if (f.size > MAX_AUD) return setUpErr("err-audio", "El audio pesa más de 30 MB.");
+    S.up.audio = f;
+    setUpErr("err-audio", "");
+    $("#audio-name").textContent = f.name;
+  }
+
+  $("#cover-input").addEventListener("change", e => pickCover(e.target.files[0]));
+  $("#audio-input").addEventListener("change", e => pickAudio(e.target.files[0]));
+
+  function resetUpload() {
+    $("#f-upload").reset();
+    $("#cover-preview").hidden = true;
+    $("#drop-hint").hidden = false;
+    $("#audio-name").textContent = "Ningún archivo de audio";
+    S.up = { cover: null, audio: null };
+  }
+
+  $("#f-upload").addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = $("#u-title").value.trim();
+    const errors = {
+      "err-title": title ? "" : "Pon el título de la canción.",
+      "err-cover": S.up.cover ? "" : "Agrega una foto de portada.",
+      "err-audio": S.up.audio ? "" : "Elige el archivo de audio."
+    };
+    Object.entries(errors).forEach(([k, v]) => setUpErr(k, v));
+    if (Object.values(errors).some(Boolean)) {
+      if (!title) $("#u-title").focus();
+      return;
+    }
+
+    const btn = $("#publish");
+    setBusy(btn, true, "Publicando…");
+    const uid = S.user.id;
+    const coverPath = `${uid}/covers/${stamp()}-${safe(S.up.cover.name)}`;
+    const audioPath = `${uid}/audio/${stamp()}-${safe(S.up.audio.name)}`;
+    try {
+      const duration = await probeDuration(S.up.audio);
+
+      const c = await sb.storage.from("covers").upload(coverPath, S.up.cover, { contentType: S.up.cover.type });
+      if (c.error) throw c.error;
+
+      const a = await sb.storage.from("audio").upload(audioPath, S.up.audio, { contentType: S.up.audio.type });
+      if (a.error) { await sb.storage.from("covers").remove([coverPath]); throw a.error; }
+
+      const year = parseInt($("#u-year").value, 10);
+      const ins = await sb.from("tracks").insert({
+        owner_id: uid,
+        title,
+        album: $("#u-album").value.trim(),
+        genre: $("#u-genre").value,
+        year: isNaN(year) ? null : year,
+        duration,
+        cover_path: coverPath,
+        audio_path: audioPath
+      });
+      if (ins.error) {
+        await sb.storage.from("covers").remove([coverPath]);
+        await sb.storage.from("audio").remove([audioPath]);
+        throw ins.error;
+      }
+
+      resetUpload();
+      await loadData();
+      go("feed");
+      toast(`“${title}” ya está publicada.`);
+    } catch (err) {
+      toast(friendly(err));
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  // ---------- Editar perfil ----------
+  const sheet = $("#sheet");
+
+  function syncDraft() {
+    const d = S.draft;
+    const avSrc = d.avatarPreview || publicUrl("covers", S.profile.avatar_path);
+    const bnSrc = d.bannerPreview || publicUrl("covers", d.bannerPath);
+    const av = $("#e-avatar-img");
+    av.src = avSrc || ""; av.hidden = !avSrc;
+    const bn = $("#e-banner-img");
+    bn.src = bnSrc || ""; bn.hidden = !bnSrc;
+    $("#e-banner-text").hidden = !!bnSrc;
+    $$(".sw").forEach(sw => sw.setAttribute("aria-pressed", String(!bnSrc && sw.dataset.color === d.bannerColor)));
+  }
+
+  function openSheet() {
+    const p = S.profile;
+    const l = p.links || {};
+    S.draft = {
+      avatarFile: null, avatarPreview: null,
+      bannerFile: null, bannerPreview: null,
+      bannerPath: p.banner_path,
+      bannerColor: p.banner_color || SW[0]
+    };
+    $("#e-name").value = p.display_name || "";
+    $("#e-bio").value = p.bio || "";
+    $("#e-genre").value = p.genre || "Indie";
+    $("#e-ig").value = l.ig || "";
+    $("#e-sp").value = l.sp || "";
+    $("#e-yt").value = l.yt || "";
+    $("#e-count").textContent = `${$("#e-bio").value.length}/160`;
+    $("#e-swatches").innerHTML = SW.map((c, i) =>
+      `<button type="button" class="sw" data-color="${c}" style="background:${c}" aria-label="Color ${i + 1}"></button>`).join("");
+    $("#e-err-name").textContent = "";
+    $("#e-err-links").textContent = "";
+    syncDraft();
+    sheet.hidden = false;
+    $("#e-name").focus();
+  }
+
+  function closeSheet() { sheet.hidden = true; }
+
+  $("#p-edit").addEventListener("click", openSheet);
+  $("#sheet-cancel").addEventListener("click", closeSheet);
+  sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !sheet.hidden) closeSheet(); });
+  $("#e-bio").addEventListener("input", e => { $("#e-count").textContent = `${e.target.value.length}/160`; });
+
+  $("#e-swatches").addEventListener("click", e => {
+    const b = e.target.closest(".sw");
+    if (!b) return;
+    S.draft.bannerColor = b.dataset.color;
+    S.draft.bannerPath = null;
+    S.draft.bannerFile = null;
+    S.draft.bannerPreview = null;
+    syncDraft();
+  });
+
+  function pickDraftImage(input, fileKey, previewKey) {
+    input.addEventListener("change", e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      if (!ACCEPT_IMG.includes(f.type) || f.size > MAX_IMG) {
+        toast("Usa una imagen JPG, PNG o WEBP de hasta 5 MB.");
+        return;
+      }
+      S.draft[fileKey] = f;
+      S.draft[previewKey] = URL.createObjectURL(f);
+      syncDraft();
+    });
+  }
+  pickDraftImage($("#e-avatar"), "avatarFile", "avatarPreview");
+  pickDraftImage($("#e-banner"), "bannerFile", "bannerPreview");
+
+  $("#sheet-save").addEventListener("click", async () => {
+    const d = S.draft;
+    const name = $("#e-name").value.trim();
+    const links = {
+      ig: cleanUrl($("#e-ig").value),
+      sp: cleanUrl($("#e-sp").value),
+      yt: cleanUrl($("#e-yt").value)
+    };
+    const badLinks = Object.values(links).includes(null);
+    $("#e-err-name").textContent = name ? "" : "Pon tu nombre artístico.";
+    $("#e-err-links").textContent = badLinks ? "Los enlaces deben empezar con https://" : "";
+    if (!name) { $("#e-name").focus(); return; }
+    if (badLinks) return;
+
+    const btn = $("#sheet-save");
+    setBusy(btn, true, "Guardando…");
+    const uid = S.user.id;
+    try {
+      let avatar_path = S.profile.avatar_path;
+      let banner_path = d.bannerPath;
+
+      if (d.avatarFile) {
+        avatar_path = `${uid}/avatars/${stamp()}-${safe(d.avatarFile.name)}`;
+        const r = await sb.storage.from("covers").upload(avatar_path, d.avatarFile, { contentType: d.avatarFile.type });
+        if (r.error) throw r.error;
+      }
+      if (d.bannerFile) {
+        banner_path = `${uid}/banners/${stamp()}-${safe(d.bannerFile.name)}`;
+        const r = await sb.storage.from("covers").upload(banner_path, d.bannerFile, { contentType: d.bannerFile.type });
+        if (r.error) throw r.error;
+      }
+
+      const { data, error } = await sb.from("profiles").update({
+        display_name: name,
+        bio: $("#e-bio").value.trim(),
+        genre: $("#e-genre").value,
+        links,
+        banner_color: d.bannerColor,
+        avatar_path,
+        banner_path
+      }).eq("id", uid).select().single();
+      if (error) throw error;
+
+      S.profile = data;
+      closeSheet();
+      renderAll();
+      toast("Perfil guardado.");
+    } catch (err) {
+      toast(friendly(err));
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  // ---------- Arranque ----------
+  if (!sb) {
+    setAuthMode("login");
+    setMsg("Falta configurar Supabase en config.js.", "err");
+  } else {
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") S.recovering = true;
+      // Se difiere para no llamar a Supabase dentro del propio callback
+      setTimeout(() => handleSession(session), 0);
+    });
+  }
+})();
+</script>
+</body>
+</html>

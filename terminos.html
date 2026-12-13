@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Términos de uso · RopeHelp</title>
+<script src="config.js"></script>
+<style>
+  :root { --paper:#F5F3EE; --ink:#1C1B18; --ink-2:#5E5A51; --line:#E3DFD5; --accent:#B8441F; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --paper:#14130F; --ink:#F2EFE8; --ink-2:#B3AEA2; --line:#2E2C27; --accent:#E8785A; }
+  }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; }
+  main { max-width:720px; margin:0 auto; padding:40px 20px 64px; }
+  h1 { font-family:Georgia,serif; font-weight:500; font-size:32px; margin:0 0 8px; }
+  h2 { font-size:18px; margin:32px 0 8px; }
+  p, li { color:var(--ink-2); }
+  .meta { color:var(--ink-2); font-size:14px; margin-bottom:24px; }
+  .draft { border:1px solid var(--line); border-radius:12px; padding:14px 16px; font-size:14px; color:var(--ink-2); margin-bottom:24px; }
+  a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Términos de uso</h1>
+  <p class="meta">Versión <span data-version="terms"></span> · Aplica a RopeHelp (prueba)</p>
+  <p class="draft"><strong>Borrador.</strong> Este texto debe revisarlo un abogado antes de publicar la app.</p>
+
+  <h2>1. Aceptación</h2>
+  <p>Al crear una cuenta o usar RopeHelp aceptas estos Términos y el <a href="privacidad.html">Aviso de privacidad</a>. Si no estás de acuerdo, no uses la app.</p>
+
+  <h2>2. Quién puede usar RopeHelp</h2>
+  <p>Debes tener 18 años o más. Si tienes entre 13 y 17 años, solo puedes usar la app con la autorización de tu madre, padre o tutor, que acepta estos Términos en tu nombre. Debes dar datos reales y mantenerlos actualizados.</p>
+
+  <h2>3. Tu cuenta</h2>
+  <p>Eres responsable de tu contraseña y de lo que se haga desde tu cuenta. Avísanos de inmediato si crees que alguien más la usa. Puedes cerrar sesión cuando quieras.</p>
+
+  <h2>4. Tu contenido y tus derechos</h2>
+  <p>Conservas los derechos de tu música, portadas, fotos y textos. Al subirlos declaras que eres su autor o titular, o que tienes permiso para usarlos. Nos das una licencia no exclusiva, gratuita y limitada a su territorio de uso, para alojarlos, reproducirlos y mostrarlos dentro de la app, mientras sigan publicados. Esta licencia no nos da propiedad sobre tu obra.</p>
+
+  <h2>5. Conductas prohibidas</h2>
+  <p>No puedes subir contenido que infrinja derechos de autor o de terceros, que sea ilegal, que incluya desnudez, contenido sexual de menores, violencia explícita, discurso de odio, acoso, suplantación de identidad o malware. Tampoco puedes intentar acceder a cuentas o datos de otras personas, alterar contadores de vistas o likes, ni usar la app para spam.</p>
+
+  <h2>6. Infracciones de derechos de autor</h2>
+  <p>Si crees que algo publicado en RopeHelp infringe tus derechos, escribe a <span data-contact></span> con: tu nombre, cómo acreditas la titularidad, la dirección o nombre exacto del contenido, y una declaración de buena fe. Podemos retirar el contenido y suspender cuentas reincidentes.</p>
+
+  <h2>7. Relación entre artistas y disqueras</h2>
+  <p>RopeHelp facilita que artistas y personas de la industria se encuentren. No somos agencia, representante, editor ni intermediario de contratos. No verificamos ni garantizamos la identidad, las intenciones ni la solvencia de ningún usuario. Cualquier acuerdo, pago o contrato es asunto exclusivo de las partes. Te recomendamos revisar cualquier propuesta con un abogado.</p>
+
+  <h2>8. Suspensión y terminación</h2>
+  <p>Podemos suspender o cerrar cuentas que incumplan estos Términos. Tú puedes dejar de usar la app en cualquier momento y pedir la eliminación de tu cuenta como se explica en el Aviso de privacidad.</p>
+
+  <h2>9. Disponibilidad y limitación de responsabilidad</h2>
+  <p>La app se ofrece tal cual, sin garantías de disponibilidad continua. En la medida que permita la ley, no respondemos por pérdidas indirectas, por el contenido que publican otros usuarios, ni por acuerdos entre usuarios.</p>
+
+  <h2>10. Cambios</h2>
+  <p>Podemos actualizar estos Términos. Si los cambios son importantes, te pediremos aceptarlos de nuevo antes de seguir usando la app.</p>
+
+  <h2>11. Ley aplicable</h2>
+  <p>Estos Términos se rigen por las leyes de los Estados Unidos Mexicanos. Para cualquier controversia, las partes se someten a los tribunales competentes de México, salvo que la ley aplicable al consumidor disponga otra cosa.</p>
+
+  <h2>12. Contacto</h2>
+  <p>Escríbenos a <span data-contact></span>.</p>
+</main>
+<script>
+  const c = window.ROPEHELP_CONFIG || {};
+  document.querySelectorAll("[data-contact]").forEach(el => el.textContent = c.CONTACT_EMAIL || "");
+  document.querySelectorAll("[data-version='terms']").forEach(el => el.textContent = c.TERMS_VERSION || "");
+</script>
+</body>
+</html>
