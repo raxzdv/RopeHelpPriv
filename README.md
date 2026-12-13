@@ -1,58 +1,49 @@
 # RopeHelp
 
-App para que artistas suban su música y se encuentren con disqueras. Sitio estático (HTML, CSS y JavaScript) que usa **Supabase** para cuentas, base de datos y archivos, y que se publica en **Render** desde un repositorio de **GitHub**.
+App para que artistas suban su música y se encuentren con disqueras. Sitio estático (HTML, CSS y JavaScript) que usa **Supabase** para cuentas, base de datos y archivos. Se publica en **Render** desde **GitHub**. Los correos salen por **Resend**.
 
 ```
 ropehelp/
-├── index.html          App completa (registro, sesión, perfil, subir, reproducir)
-├── config.js           URL y clave anónima de Supabase, versiones legales y contacto
-├── terminos.html       Términos de uso (borrador)
-├── privacidad.html     Aviso de privacidad (borrador)
-├── supabase/
-│   └── schema.sql      Tablas, consentimiento, contadores, almacenamiento y reglas RLS
+├── index.html              App completa
+├── config.example.js       Plantilla de configuración (sin claves)
+├── scripts/build-config.mjs  Genera config.js en Render desde variables de entorno
+├── terminos.html           Términos de uso (borrador)
+├── privacidad.html         Aviso de privacidad (borrador)
+├── _headers                Cabeceras de seguridad para Render
+├── supabase/schema.sql     Tablas, reglas RLS, almacenamiento y consentimiento
+├── .gitignore              Evita subir config.js y secretos
 └── README.md
 ```
 
 ---
 
-## 0. Antes de publicar
+## Qué está protegido y qué no
 
-- **Revisa los textos legales con un abogado.** `terminos.html` y `privacidad.html` son borradores. Están pensados para México (LFPDPPP), pero no sustituyen asesoría legal.
-- **Cambia el correo de contacto** en `config.js` (`CONTACT_EMAIL`). Ahí llegan solicitudes ARCO y reportes de derechos de autor.
-- **Nunca pongas la `service_role` key** en ningún archivo del proyecto. Solo se usa la clave **anon**.
+**Sí está protegido:**
+- **Clave service_role de Supabase:** nunca va en el proyecto. El build se niega a continuar si la detecta.
+- **API key de Resend:** solo vive en Supabase (SMTP). No está en el código ni en Render.
+- **Configuración con claves:** no se sube a GitHub. Render la genera al publicar.
+- **Datos:** las reglas RLS de Supabase impiden que alguien modifique lo que no es suyo, aunque cambie el JavaScript del navegador.
+
+**No se puede ocultar:**
+- **La URL de Supabase y la clave anon:** toda app web las envía al navegador, así que cualquiera puede verlas. Esto es normal y está pensado así. La protección real son las reglas RLS.
 
 ---
 
 ## 1. Supabase
 
-1. Entra a [supabase.com](https://supabase.com), crea una cuenta y un proyecto nuevo. Guarda la contraseña de la base de datos.
-2. Ve a **SQL Editor → New query**, pega todo el contenido de `supabase/schema.sql` y dale **Run**. Debe terminar sin errores.
-3. Ve a **Project Settings → API** y copia:
-   - **Project URL** → pégala en `SUPABASE_URL` de `config.js`
-   - **anon public key** → pégala en `SUPABASE_ANON_KEY` de `config.js`
-4. Ve a **Authentication → Providers → Email** y confirma que esté activado. Deja **Confirm email** encendido: así cada persona confirma su correo antes de entrar.
-5. Ve a **Authentication → URL Configuration**:
-   - **Site URL:** la URL de tu sitio en Render (la pondrás en el paso 3, por ahora puedes dejar `http://localhost:3000`).
-   - **Redirect URLs:** agrega la misma URL de Render, con y sin barra al final, por ejemplo `https://ropehelp.onrender.com` y `https://ropehelp.onrender.com/`.
-
-> Si el paso 2 falla con un error de `storage` o `buckets`, revisa que tu proyecto tenga Storage activado, que lo tiene por defecto.
-
-### Probar en tu computadora
-
-Abre `index.html` con un servidor local (no basta con hacer doble clic, porque los módulos y el audio necesitan un origen web). Por ejemplo, desde la carpeta del proyecto:
-
-```bash
-python -m http.server 8000
-```
-
-Luego entra a `http://localhost:8000`. Si ves "Falta configurar Supabase", revisa `config.js`.
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. **SQL Editor → New query.** Si ya corriste el esquema antes, primero ejecuta `drop function if exists public.register_view(uuid);`.
+3. Pega todo `supabase/schema.sql` y dale **Run**. Debe terminar sin errores.
+4. **Project Settings → API Keys.** Copia la **Project URL** y la clave **anon / publishable**. No copies la **secret** ni la **service_role**.
+5. **Authentication → Sign In / Providers → Email.** Confirma que está activado y deja **Confirm email** encendido.
 
 ---
 
 ## 2. GitHub
 
-1. Entra a [github.com](https://github.com) y crea un repositorio nuevo, por ejemplo `ropehelp`. Puede ser **privado**.
-2. En tu computadora, dentro de la carpeta `ropehelp/`:
+1. Crea un repositorio privado llamado `ropehelp`.
+2. En la carpeta `ropehelp/`:
 
 ```bash
 git init
@@ -63,114 +54,102 @@ git remote add origin https://github.com/TU-USUARIO/ropehelp.git
 git push -u origin main
 ```
 
-Antes de hacer `git add .`, confirma que **no** haya ninguna clave secreta en los archivos. En este proyecto solo hay claves públicas (anon).
+`config.js` no se sube porque está en `.gitignore`. Si aparece en `git status`, revisa que no exista en la carpeta antes de hacer `git add`.
 
 ---
 
 ## 3. Render
 
-1. Entra a [render.com](https://render.com), inicia sesión con GitHub y elige **New → Static Site**.
-2. Conecta el repositorio `ropehelp`.
-3. Configura:
+1. **New + → Static Site**, elige el repositorio `ropehelp`.
+2. Configura:
    - **Branch:** `main`
-   - **Build Command:** déjalo vacío
+   - **Build Command:** `node scripts/build-config.mjs`
    - **Publish Directory:** `.`
-4. Pulsa **Create Static Site**. Render te dará una URL del tipo `https://ropehelp-xxxx.onrender.com`.
-5. Copia esa URL y ponla en **Supabase → Authentication → URL Configuration** (Site URL y Redirect URLs), como en el paso 1.5.
-6. Cada vez que hagas `git push`, Render vuelve a publicar la app.
+3. En **Environment**, agrega estas variables:
 
----
-
-## 4. Prueba antes de anunciarla
-
-Haz este recorrido con dos cuentas distintas:
-
-- [ ] Registrarte sin marcar los checkboxes: debe pedirlos.
-- [ ] Registrarte con todo marcado: debe llegarte el correo de confirmación.
-- [ ] Confirmar el correo y entrar.
-- [ ] Editar el perfil: nombre, bio, foto, banner y enlaces. Probar un enlace sin `https://` y comprobar que lo rechaza.
-- [ ] Subir una canción con portada y audio. Verificar que aparezca en Inicio y en Perfil.
-- [ ] Reproducir, mover la barra de progreso, dar like y quitarlo.
-- [ ] Entrar con la segunda cuenta, dar like a la canción de la primera y comprobar que el contador sube.
-- [ ] Cerrar sesión y volver a entrar.
-- [ ] Probar "¿Olvidaste tu contraseña?". El enlace te lleva a la app para escribir una nueva.
-- [ ] Abrir `terminos.html` y `privacidad.html` desde el registro y desde Perfil.
-
----
-
-## Cómo está protegido
-
-- **Contraseñas:** las guarda Supabase Auth, cifradas. La app nunca las ve en claro.
-- **Reglas RLS:** cada tabla y cada carpeta de archivos solo deja modificar lo propio. Aunque alguien edite el JavaScript del navegador, la base de datos rechaza lo que no le toca.
-- **Consentimiento:** el trigger `handle_new_user` no crea el perfil si no llegan las versiones de Términos y Aviso. Así queda constancia de qué versión aceptó cada persona.
-- **Contadores:** las vistas solo suben por la función `register_view`, que cuenta una vez por persona y canción al día. Los likes se cuentan desde el servidor.
-- **Cabeceras (`_headers`):** Render las envía con cada página. Bloquean scripts de otros sitios, impiden que la app se muestre dentro de otra página (anti clickjacking) y limitan la información que se envía a otros sitios.
-- **`.gitignore`:** evita subir archivos de secretos a GitHub.
-
-## Limitaciones que conviene conocer
-
-- **Eliminar cuenta:** el aviso dice que se borra la cuenta bajo solicitud. Hoy esto se hace a mano desde el panel de Supabase (Authentication → Users). Más adelante se puede agregar un botón con una Edge Function.
-- **Archivos públicos:** portadas y audio son accesibles con su URL, que es difícil de adivinar pero no privada. Es lo normal en una plataforma musical.
-- **Sin moderación:** no hay revisión automática de contenido ni botón de reportar. Para lanzamiento público conviene agregarlos.
-- **Probado solo en sintaxis:** el código se revisó, pero no se ha corrido contra un proyecto real de Supabase. Haz la prueba del punto 4 antes de compartirla.
-- **Versión de Supabase JS:** `index.html` carga `@supabase/supabase-js@2.45.4` desde jsDelivr. Si cambia la API, revisa la versión en [npmjs.com/package/@supabase/supabase-js](https://www.npmjs.com/package/@supabase/supabase-js).
-
----
-
-## Inicio con Google y Apple (opcional, oculto)
-
-Los botones de Google y Apple se quitaron de la pantalla de entrada para mantener el diseño propio de RopeHelp. El código sigue en `index.html` (`data-oauth`), así que si quieres volver a mostrarlos, agrega de nuevo los botones con `data-oauth="google"` o `data-oauth="apple"`. Antes, Supabase necesita que actives cada proveedor:
-
-1. **Authentication → Providers → Google:** actívalo y pega el Client ID y el Client Secret que creas en Google Cloud Console. En la consola de Google, agrega como URI de redireccionamiento la callback de Supabase que aparece en esa misma pantalla.
-2. **Authentication → Providers → Apple:** requiere una cuenta de Apple Developer. Si no la tienes, deja el botón; mostrará un error claro sin romper el resto de la app.
-3. La URL de tu sitio en Render debe estar en **Redirect URLs** (ya lo pusiste en el paso 1.5).
-
----
-
-## Correos con Resend
-
-Supabase envía los correos de confirmación y de recuperación de contraseña. Con Resend, esos correos salen de tu dominio y no tienes el límite del envío de prueba de Supabase.
-
-**Importante:** necesitas un dominio que controles, por ejemplo `tudominio.com`. Resend no verifica dominios ajenos, así que no puedes enviar desde `ricoomuerto.com.mx` a menos que seas el dueño.
-
-### 1. Verificar el dominio en Resend
-
-1. Crea una cuenta en [resend.com](https://resend.com).
-2. Ve a **Domains → Add Domain** y escribe tu dominio.
-3. Resend te mostrará registros DNS (TXT para SPF, y CNAME o TXT para DKIM). Agrégalos en el panel donde compraste el dominio.
-4. Espera a que Resend marque el dominio como **Verified**. Puede tardar unos minutos o hasta un día.
-
-### 2. Crear la API key
-
-1. Ve a **API Keys → Create API Key**.
-2. Permiso: **Sending access**.
-3. Copia la clave. Resend solo la muestra una vez.
-
-### 3. Conectar Resend a Supabase
-
-En Supabase, ve a **Authentication → Emails → SMTP Settings** (en algunas versiones del panel: **Project Settings → Auth**) y activa **Enable Custom SMTP**:
-
-| Campo | Valor |
+| Variable | Valor |
 |---|---|
-| Sender email | `noreply@tudominio.com` (debe pertenecer al dominio verificado) |
-| Sender name | `RopeHelp` |
-| Host | `smtp.resend.com` |
-| Port | `465` |
-| Username | `resend` |
-| Password | tu API key de Resend |
+| `SUPABASE_URL` | `https://xxxx.supabase.co` |
+| `SUPABASE_ANON_KEY` | tu clave anon / publishable |
+| `TERMS_VERSION` | `2026-12-13` |
+| `PRIVACY_VERSION` | `2026-12-13` |
+| `CONTACT_EMAIL` | tu correo de contacto |
 
-Guarda los cambios.
+4. Pulsa **Create Static Site** y espera a que diga **Live**. Copia la URL.
 
-### 4. Plantillas en español
+Si el build falla, el log dice qué variable falta o qué clave no es válida.
 
-En **Authentication → Emails → Templates** puedes traducir los correos de **Confirm signup**, **Reset password** y **Magic link**. Deja intacta la variable `{{ .ConfirmationURL }}`, porque es el enlace que hace funcionar el correo.
+---
 
-### 5. Probar
+## 4. Supabase: dirección de la app
 
-Registra una cuenta de prueba con un correo tuyo. Revisa la bandeja de entrada y la carpeta de spam. Si no llega, revisa en Resend (**Logs**) si el envío salió y con qué error.
+En **Authentication → URL Configuration**:
+- **Site URL:** la URL de Render, sin barra al final.
+- **Redirect URLs:** `https://tu-app.onrender.com/**`
 
-### Reglas de seguridad
+---
 
-- **La API key de Resend solo va en Supabase.** Nunca en `config.js`, en el código ni en GitHub.
-- Si la subiste por error a GitHub, bórrala en Resend (**API Keys → Revoke**) y crea otra de inmediato.
-- Si más adelante quieres que la app envíe correos propios (por ejemplo, avisar a un artista que una disquera le escribió), eso se hace con una **Edge Function** de Supabase, donde la clave se guarda como secreto. Desde el navegador no se puede.
+## 5. Brevo (correos)
+
+1. Crea una cuenta en [brevo.com](https://www.brevo.com).
+2. Valida tu dominio en **Senders, Domains & Dedicated IPs → Domains**, o un correo remitente en **Senders**.
+3. Ve a tu nombre → **SMTP & API → SMTP**, genera una clave SMTP y copia el **login SMTP**.
+4. En Supabase, **Authentication → Emails → SMTP Settings**, activa **Enable Custom SMTP**:
+   - Host: `smtp-relay.brevo.com`
+   - Port: `587` (o `465`)
+   - Username: tu login SMTP de Brevo
+   - Password: la clave SMTP de Brevo
+   - Sender email: tu remitente validado
+   - Sender name: `RopeHelp`
+5. En **Authentication → Emails → Templates**, traduce los correos. No borres `{{ .ConfirmationURL }}`.
+
+La clave SMTP solo va en Supabase, nunca en Render, en `config.js` ni en GitHub.
+
+## 6. Probar en tu computadora (opcional)
+
+```bash
+cp config.example.js config.js
+```
+
+Edita `config.js` con tu URL y tu clave anon. Luego sirve la carpeta:
+
+```bash
+python -m http.server 8000
+```
+
+Abre `http://localhost:8000`. `config.js` no se sube a GitHub porque está ignorado.
+
+---
+
+## Lista de pruebas
+
+- [ ] Registro sin marcar los checkboxes: debe pedirlos.
+- [ ] Registro completo: llega el correo de confirmación.
+- [ ] Confirmar la cuenta y entrar.
+- [ ] Editar perfil. Un enlace sin `https://` debe ser rechazado.
+- [ ] Subir una canción con portada y audio. Aparece en Inicio y en Perfil.
+- [ ] Reproducir, mover la barra, dar like y quitarlo.
+- [ ] Reproducir la misma canción dos veces el mismo día: la vista cuenta una sola vez.
+- [ ] Cerrar sesión y volver a entrar.
+- [ ] "Olvidé mi contraseña": el enlace abre la app para elegir una nueva.
+- [ ] `terminos.html` y `privacidad.html` abren desde el registro y desde Perfil.
+
+---
+
+## Protecciones incluidas
+
+- **Contraseñas:** las guarda Supabase Auth, cifradas.
+- **RLS en todas las tablas:** cada persona solo modifica lo suyo.
+- **Vistas:** una por persona y canción al día. La tabla de control no se puede leer ni escribir desde la app.
+- **Likes:** el contador se mantiene en el servidor.
+- **Consentimiento:** el perfil no se crea si no llegan las versiones de Términos y Aviso.
+- **Cabeceras (`_headers`):** bloquean scripts de otros sitios, impiden que la app se muestre dentro de otra página y limitan la información que sale hacia otros sitios.
+- **Archivos:** portadas y audio tienen límite de tamaño y tipo, validado en Supabase.
+
+## Limitaciones
+
+- **Scripts en línea:** la política de contenido permite scripts dentro del propio HTML. Para quitar esa excepción, hay que separar el JavaScript en un archivo propio.
+- **Eliminar cuenta:** se hace a mano desde Supabase (Authentication → Users). Más adelante se puede agregar un botón con una Edge Function.
+- **Sin moderación:** no hay revisión automática de contenido ni botón de reportar.
+- **Archivos públicos:** portadas y audio se acceden con su URL. Es lo normal en una plataforma musical.
+- **Textos legales:** son borradores. Revísalos con un abogado antes de publicar.

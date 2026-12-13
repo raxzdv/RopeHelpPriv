@@ -1,0 +1,13 @@
+# Secretos: nunca subir a GitHub
+.env
+.env.*
+*.pem
+*service_role*
+secrets/
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Configuración generada con claves: no se sube
+config.js

@@ -376,6 +376,7 @@
           <input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña">
         </label>
         <button class="pill pill-main" type="submit">Entrar</button>
+        <button class="link-c" type="button" id="resend" hidden>Reenviar correo de confirmación</button>
         <button class="link-c" type="button" id="to-reset">Olvidé mi contraseña</button>
       </form>
 
@@ -663,6 +664,7 @@
 
   // ---------- Autenticación ----------
   let authMode = "login";
+  S.registering = false;
   function setMsg(t, kind = "") { const el = $("#auth-msg"); el.textContent = t; el.className = "msg " + kind; }
 
   function setAuthMode(m) {
@@ -693,6 +695,19 @@
     if (error) setMsg(friendly(error), "err");
   }));
   $("#to-reset").addEventListener("click", () => setAuthMode("reset"));
+  $("#resend").addEventListener("click", async e => {
+    const btn = e.currentTarget;
+    const email = $("#l-email").value.trim();
+    if (!email) return setMsg("Escribe tu correo para reenviar la confirmación.", "err");
+    setBusy(btn, true, "Enviando…");
+    const { error } = await sb.auth.resend({
+      type: "signup",
+      email,
+      options: { emailRedirectTo: location.origin + location.pathname }
+    });
+    setBusy(btn, false);
+    setMsg(error ? friendly(error) : "Te reenviamos el correo de confirmación.", error ? "err" : "ok");
+  });
   $("#back-login").addEventListener("click", () => setAuthMode("login"));
 
   $("#f-login").addEventListener("submit", async e => {
@@ -703,6 +718,7 @@
     setBusy(btn, true, "Entrando…");
     const { error } = await sb.auth.signInWithPassword({ email, password: pass });
     setBusy(btn, false);
+    $("#resend").hidden = !(error && /Email not confirmed/i.test(error.message || ""));
     if (error) setMsg(friendly(error), "err");
   });
 
@@ -717,6 +733,7 @@
 
     const btn = e.target.querySelector("button[type=submit]");
     setBusy(btn, true, "Creando cuenta…");
+    S.registering = true;
     const { data, error } = await sb.auth.signUp({
       email,
       password: pass,
@@ -730,12 +747,12 @@
       }
     });
     setBusy(btn, false);
+    if (!error && data.session) await sb.auth.signOut(); // no entrar hasta confirmar el correo
+    S.registering = false;
     if (error) return setMsg(friendly(error), "err");
-    if (!data.session) {
-      e.target.reset();
-      setAuthMode("login");
-      setMsg("Te enviamos un correo para confirmar tu cuenta. Confírmala y luego entra.", "ok");
-    }
+    e.target.reset();
+    setAuthMode("login");
+    setMsg("Cuenta creada. Te enviamos un correo para confirmarla. Confírmala y luego entra.", "ok");
   });
 
   $("#f-reset").addEventListener("submit", async e => {
@@ -763,7 +780,7 @@
     history.replaceState(null, "", location.pathname);
     toast("Contraseña actualizada.");
     const { data } = await sb.auth.getSession();
-    handleSession(data.session);
+    handleSession();
   });
 
   $("#logout").addEventListener("click", () => sb.auth.signOut());
@@ -776,14 +793,19 @@
     $("#logout").hidden = !on;
   }
 
-  async function handleSession(session) {
+  async function handleSession() {
+    if (S.registering) return;
     if (S.recovering) { showShell(false); setAuthMode("newpass"); return; }
+    const { data: sessionData } = await sb.auth.getSession();
+    const session = sessionData.session;
     if (!session) {
-      S.user = null; S.profile = null; S.tracks = []; S.liked = new Set(); S.current = null;
-      audio.pause(); audio.removeAttribute("src"); audio.load();
-      $("#player").classList.remove("open");
+      if (S.user) {
+        S.user = null; S.profile = null; S.tracks = []; S.liked = new Set(); S.current = null;
+        audio.pause(); audio.removeAttribute("src"); audio.load();
+        $("#player").classList.remove("open");
+        setAuthMode("login");
+      }
       showShell(false);
-      setAuthMode("login");
       return;
     }
     S.user = session.user;
@@ -1250,7 +1272,7 @@
     sb.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY") S.recovering = true;
       // Se difiere para no llamar a Supabase dentro del propio callback
-      setTimeout(() => handleSession(session), 0);
+      setTimeout(() => handleSession(), 0);
     });
   }
 })();
